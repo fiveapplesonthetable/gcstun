@@ -144,7 +144,7 @@ func (s *rsession) upLoop() {
 }
 
 func (r *relay) handle(sid, target string) {
-	conn, err := net.DialTimeout("tcp", target, 15*time.Second)
+	conn, err := dialPublic(target)
 	if err != nil {
 		if rdebug {
 			log.Printf("dial %s: %v", target, err)

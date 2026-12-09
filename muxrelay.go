@@ -145,7 +145,7 @@ type muxRelay struct {
 // arriving in the same batch as the OPEN are buffered into the stream (not dropped
 // because the async dial hadn't registered it yet — that was the single-connection hang).
 func (m *muxRelay) dialStream(stream uint32, s *rstream, target string) {
-	conn, err := net.DialTimeout("tcp", target, 15*time.Second)
+	conn, err := dialPublic(target)
 	if err != nil {
 		m.conns.Delete(stream)
 		m.out.enq(stream, fClose, 0, nil)
