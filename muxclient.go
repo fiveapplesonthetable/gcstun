@@ -136,6 +136,7 @@ func (m *muxClient) route(b []byte) {
 // the per-stream seq in route() cleanly resets any stream that lost a batch.
 func (m *muxClient) downReader() {
 	var gen int64
+	stall := muxStall
 	fetch := func(seq int, g int64) []byte {
 		name := fmt.Sprintf("down/%d", seq)
 		for atomic.LoadInt64(&gen) == g {
@@ -175,7 +176,8 @@ func (m *muxClient) downReader() {
 				m.route(b)
 				start(next + muxWindow)
 				next++
-			case <-time.After(muxStall):
+				stall = muxStall
+			case <-time.After(stall):
 				if lo := minSeq(m.g, "down"); lo >= 0 && lo != next {
 					if muxDebug {
 						log.Printf("mux client: down resync %d -> %d", next, lo)
@@ -185,6 +187,9 @@ func (m *muxClient) downReader() {
 					}
 					atomic.AddInt64(&gen, 1) // abandon in-flight fetches; outer loop restarts
 					resync = true
+					stall = muxStall
+				} else {
+					stall = nextStall(stall)
 				}
 			}
 		}

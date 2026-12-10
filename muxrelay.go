@@ -21,7 +21,11 @@ var (
 	muxPoll   = 40 * time.Millisecond // poll interval waiting for the next object
 	muxWindow = 16                    // client: parallel down prefetches (throughput)
 	muxStall  = 3 * time.Second       // if a reader waits this long for one object, re-list & resync
-	muxDebug  bool
+	// While idle, re-listing every muxStall is the tunnel's main standing cost (each
+	// List is a billed Class A operation; 404 GETs are free). Each resync check that
+	// finds nothing to fix doubles the wait, up to muxIdleStall; any object resets it.
+	muxIdleStall = 60 * time.Second
+	muxDebug     bool
 )
 
 // minSeq lists prefix/ and returns the lowest numeric sequence present (the next object
@@ -42,6 +46,14 @@ func minSeq(g *GCS, prefix string) int {
 		}
 	}
 	return lo
+}
+
+// nextStall doubles a resync wait, capped at muxIdleStall.
+func nextStall(d time.Duration) time.Duration {
+	if d *= 2; d > muxIdleStall {
+		return muxIdleStall
+	}
+	return d
 }
 
 // batched object writer shared by both ends.
@@ -182,6 +194,7 @@ func (m *muxRelay) closeAll() {
 func (m *muxRelay) run() {
 	go m.out.run()
 	seq := 0
+	stall := muxStall
 	for {
 		name := fmt.Sprintf("up/%d", seq)
 		var buf []byte
@@ -193,7 +206,7 @@ func (m *muxRelay) run() {
 				break
 			}
 			time.Sleep(muxPoll)
-			if waited += muxPoll; waited >= muxStall {
+			if waited += muxPoll; waited >= stall {
 				// Stuck too long: the object was lost, or the client restarted and its
 				// sequence reset. Re-list and jump to whatever object actually exists next.
 				// Per-stream seq (below) cleanly resets any stream that lost a batch.
@@ -206,10 +219,14 @@ func (m *muxRelay) run() {
 					}
 					seq = lo
 					name = fmt.Sprintf("up/%d", seq)
+					stall = muxStall
+				} else {
+					stall = nextStall(stall)
 				}
 				waited = 0
 			}
 		}
+		stall = muxStall
 		go m.g.Delete(name)
 		parseFrames(buf, func(stream uint32, typ byte, sseq uint32, data []byte) {
 			switch typ {
