@@ -1,0 +1,18 @@
+[Interface]
+PrivateKey = <PRIVATE>
+ListenPort = 51822
+Jc = 4
+Jmin = 40
+Jmax = 70
+S1 = 72
+S2 = 66
+H1 = 770876408
+H2 = 1861719268
+H3 = 1230294150
+H4 = 1132364267
+
+[Peer]
+PublicKey = SUBQg3Q6eopp0OrmIMNhL2oQTAD6H7TQdZY9wrLj8RE=
+PresharedKey = <PRIVATE>
+AllowedIPs = 10.68.0.2/32
+===

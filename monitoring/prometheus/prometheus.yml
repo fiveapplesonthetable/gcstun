@@ -1,0 +1,32 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: vm-node
+    static_configs: [{targets: ["127.0.0.1:9100"], labels: {host: home-vm}}]
+  - job_name: ru-node
+    static_configs: [{targets: ["10.68.0.1:9100"], labels: {host: russia}}]
+  - job_name: ru-vpn          # xray routes, health checks, connections, AmneziaWG
+    static_configs: [{targets: ["10.68.0.1:9101"], labels: {host: russia}}]
+  - job_name: vm-exit         # UK exit: connect results, latency, bytes
+    static_configs: [{targets: ["127.0.0.1:9102"], labels: {host: home-vm}}]
+  - job_name: ping
+    metrics_path: /probe
+    params: {module: [icmp]}
+    static_configs:
+      - targets: ["10.68.0.1"]
+        labels: {path: "amnezia tunnel"}
+      - targets: ["176.113.82.126"]
+        labels: {path: "public internet"}
+    relabel_configs: &bb
+      - {source_labels: [__address__], target_label: __param_target}
+      - {source_labels: [__param_target], target_label: instance}
+      - {target_label: __address__, replacement: "127.0.0.1:9115"}
+  - job_name: entry-port      # can the phone's entry port be reached from the UK
+    metrics_path: /probe
+    params: {module: [tcp]}
+    static_configs:
+      - targets: ["176.113.82.126:2053", "176.113.82.126:443"]
+        labels: {path: "phone entry"}
+    relabel_configs: *bb

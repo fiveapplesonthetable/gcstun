@@ -1,0 +1,12 @@
+[Unit]
+Description=SOCKS5 exit for the direct Moscow tunnel (AmneziaWG)
+After=network-online.target awg-exit.service
+Wants=network-online.target awg-exit.service
+[Service]
+User=zim
+ExecStart=/usr/bin/python3 /home/zim/gcstun/direct-socks-awg.py
+Restart=always
+RestartSec=2
+[Install]
+WantedBy=multi-user.target
+

@@ -1,0 +1,18 @@
+[Interface]
+PrivateKey = <PRIVATE>
+Jc = 4
+Jmin = 40
+Jmax = 70
+S1 = 72
+S2 = 66
+H1 = 770876408
+H2 = 1861719268
+H3 = 1230294150
+H4 = 1132364267
+
+[Peer]
+PublicKey = m6iWUUBKTm2HLbngyTg9sYQiRVgsg1xl2Fq6jwBpqxU=
+PresharedKey = <PRIVATE>
+Endpoint = 176.113.82.126:51822
+AllowedIPs = 10.68.0.1/32
+PersistentKeepalive = 25

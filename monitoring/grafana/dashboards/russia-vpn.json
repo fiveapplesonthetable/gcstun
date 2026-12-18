@@ -1,0 +1,2705 @@
+{
+ "uid": "russia-vpn",
+ "title": "Russia VPN",
+ "editable": false,
+ "timezone": "Europe/London",
+ "weekStart": "monday",
+ "time": {
+  "from": "now-6h",
+  "to": "now"
+ },
+ "refresh": "10s",
+ "timepicker": {
+  "refresh_intervals": [
+   "5s",
+   "10s",
+   "30s",
+   "1m",
+   "5m"
+  ]
+ },
+ "graphTooltip": 1,
+ "annotations": {
+  "list": [
+   {
+    "name": "Backup periods",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "prom"
+    },
+    "enable": true,
+    "iconColor": "#dc3c3d",
+    "expr": "(max(xray_route_alive{route=\"awg\"}) == 0) + 1",
+    "step": "30s",
+    "titleFormat": "Traffic on backup route",
+    "useValueForTime": false
+   }
+  ]
+ },
+ "schemaVersion": 39,
+ "tags": [
+  "vpn"
+ ],
+ "panels": [
+  {
+   "type": "row",
+   "title": "Status",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 1
+   },
+   "panels": [],
+   "id": 1
+  },
+  {
+   "type": "stat",
+   "title": "Route in use",
+   "description": "Route currently carrying UK traffic. Amnezia is the normal free route. Backup means Amnezia is down and traffic is relayed through Google Cloud Storage (~\u00a30.10/GB). Red means the Russian server is unreachable.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "max(xray_route_alive{route=\"awg\"})",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "1": {
+         "text": "\u2713 Amnezia",
+         "color": "#0aac23"
+        },
+        "0": {
+         "text": "\u26a0 Backup (paid)",
+         "color": "#fbb315"
+        }
+       }
+      },
+      {
+       "type": "special",
+       "options": {
+        "match": "null",
+        "result": {
+         "text": "\u2715 Russia unreachable",
+         "color": "#dc3c3d"
+        }
+       }
+      }
+     ],
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#dc3c3d",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "graphMode": "none",
+    "colorMode": "background",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": false,
+    "showPercentChange": false,
+    "text": {
+     "valueSize": 30
+    }
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 1,
+    "w": 6,
+    "h": 5
+   },
+   "id": 2
+  },
+  {
+   "type": "stat",
+   "title": "Amnezia uptime",
+   "description": "Share of the selected range in which the Amnezia route passed its health check. Normal: 99.9% or more.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "avg(avg_over_time(xray_route_alive{route=\"awg\"}[$__interval])) * 100",
+     "legendFormat": ""
+    }
+   ],
+   "interval": "1m",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "mappings": [],
+     "decimals": 2,
+     "min": 85,
+     "max": 140,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#dc3c3d",
+        "value": null
+       },
+       {
+        "color": "#fbb315",
+        "value": 99
+       },
+       {
+        "color": "#0aac23",
+        "value": 99.9
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "mean"
+     ]
+    },
+    "graphMode": "area",
+    "colorMode": "value",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": false,
+    "showPercentChange": false,
+    "text": {
+     "valueSize": 34
+    }
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 1,
+    "w": 6,
+    "h": 5
+   },
+   "id": 3
+  },
+  {
+   "type": "stat",
+   "title": "Connections OK",
+   "description": "Share of UK connections that opened in the selected range. Normal: above 97%. Some failures are always present (dead sites, bad links in apps). Blocked private addresses are excluded.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "sum(increase(vpnexit_tcp_connects_total{result=\"ok\"}[$__interval])) / clamp_min(sum(increase(vpnexit_tcp_connects_total{result!=\"blocked\"}[$__interval])), 1) * 100",
+     "legendFormat": ""
+    }
+   ],
+   "interval": "1m",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "mappings": [],
+     "decimals": 1,
+     "min": 85,
+     "max": 140,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#dc3c3d",
+        "value": null
+       },
+       {
+        "color": "#fbb315",
+        "value": 90
+       },
+       {
+        "color": "#0aac23",
+        "value": 97
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "mean"
+     ]
+    },
+    "graphMode": "area",
+    "colorMode": "value",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": false,
+    "showPercentChange": false,
+    "text": {
+     "valueSize": 34
+    }
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 1,
+    "w": 6,
+    "h": 5
+   },
+   "id": 4
+  },
+  {
+   "type": "stat",
+   "title": "Amnezia latency",
+   "description": "Current time to fetch a test page from Russia through Amnezia (Russia \u2192 home \u2192 Google). Normal: 250\u2013400 ms. Above 1 s the route is degraded.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "max(xray_route_probe_ms{route=\"awg\"}) and on() (max(xray_route_alive{route=\"awg\"}) == 1)",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "mappings": [],
+     "decimals": 0,
+     "min": 0,
+     "max": 2500,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#0aac23",
+        "value": null
+       },
+       {
+        "color": "#fbb315",
+        "value": 800
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 2000
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "graphMode": "area",
+    "colorMode": "value",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": false,
+    "showPercentChange": false,
+    "text": {
+     "valueSize": 34
+    }
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 1,
+    "w": 6,
+    "h": 5
+   },
+   "id": 5
+  },
+  {
+   "type": "row",
+   "title": "Traffic",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 6,
+    "w": 24,
+    "h": 1
+   },
+   "panels": [],
+   "id": 6
+  },
+  {
+   "type": "stat",
+   "title": "Download speed",
+   "description": "Current download speed to the phone, all routes. 1080p video needs about 5 Mbit/s.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "sum(rate(xray_outbound_bytes_total{direction=\"down\"}[$__rate_interval])) * 8",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bps",
+     "mappings": [],
+     "decimals": 1,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "graphMode": "none",
+    "colorMode": "none",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": false,
+    "showPercentChange": false,
+    "text": {
+     "valueSize": 34
+    }
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 7,
+    "w": 6,
+    "h": 5
+   },
+   "id": 7
+  },
+  {
+   "type": "stat",
+   "title": "UK data",
+   "description": "Data in both directions over Amnezia and the backup in the selected range.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "sum(increase(xray_outbound_bytes_total{route=~\"awg|gcs\"}[$__interval]))",
+     "legendFormat": ""
+    }
+   ],
+   "interval": "1m",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "decbytes",
+     "mappings": [],
+     "decimals": 2,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "sum"
+     ]
+    },
+    "graphMode": "none",
+    "colorMode": "none",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": false,
+    "showPercentChange": false,
+    "text": {
+     "valueSize": 34
+    }
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 7,
+    "w": 6,
+    "h": 5
+   },
+   "id": 8
+  },
+  {
+   "type": "stat",
+   "title": "Russia direct data",
+   "description": "Data in both directions for Russian sites in the selected range. These leave the Russian server directly.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "sum(increase(xray_outbound_bytes_total{route=\"direct\"}[$__interval]))",
+     "legendFormat": ""
+    }
+   ],
+   "interval": "1m",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "decbytes",
+     "mappings": [],
+     "decimals": 2,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#00a888"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "sum"
+     ]
+    },
+    "graphMode": "none",
+    "colorMode": "none",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": false,
+    "showPercentChange": false,
+    "text": {
+     "valueSize": 34
+    }
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 7,
+    "w": 6,
+    "h": 5
+   },
+   "id": 9
+  },
+  {
+   "type": "stat",
+   "title": "Backup cost",
+   "description": "Estimated Google Cloud data charge for backup-route downloads in the selected range, at \u00a30.10/GB. Excludes the backup's standing cost for checking its bucket while idle (well under \u00a31/month).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "sum(increase(xray_outbound_bytes_total{route=\"gcs\",direction=\"down\"}[$__interval])) / 1e9 * 0.10",
+     "legendFormat": ""
+    }
+   ],
+   "interval": "1m",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyGBP",
+     "mappings": [],
+     "decimals": 2,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#e76624"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "sum"
+     ]
+    },
+    "graphMode": "none",
+    "colorMode": "none",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": false,
+    "showPercentChange": false,
+    "text": {
+     "valueSize": 34
+    }
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 7,
+    "w": 6,
+    "h": 5
+   },
+   "id": 10
+  },
+  {
+   "type": "timeseries",
+   "title": "Throughput by route",
+   "description": "Download speed per route above zero, upload below zero (dashed).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "sum(rate(xray_outbound_bytes_total{route=\"awg\",direction=\"down\"}[$__rate_interval])) * 8",
+     "legendFormat": "awg"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "B",
+     "expr": "sum(rate(xray_outbound_bytes_total{route=\"gcs\",direction=\"down\"}[$__rate_interval])) * 8",
+     "legendFormat": "gcs"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "C",
+     "expr": "sum(rate(xray_outbound_bytes_total{route=\"direct\",direction=\"down\"}[$__rate_interval])) * 8",
+     "legendFormat": "direct"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "D",
+     "expr": "sum(rate(xray_outbound_bytes_total{route=\"awg\",direction=\"up\"}[$__rate_interval])) * -8",
+     "legendFormat": "awg up"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "E",
+     "expr": "sum(rate(xray_outbound_bytes_total{route=\"gcs\",direction=\"up\"}[$__rate_interval])) * -8",
+     "legendFormat": "gcs up"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "F",
+     "expr": "sum(rate(xray_outbound_bytes_total{route=\"direct\",direction=\"up\"}[$__rate_interval])) * -8",
+     "legendFormat": "direct up"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bps",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 15,
+      "showPoints": "never",
+      "spanNulls": 60000,
+      "drawStyle": "line",
+      "axisSoftMin": 0,
+      "stacking": {
+       "mode": "none"
+      },
+      "gradientMode": "none"
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "awg"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "UK via Amnezia"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "gcs"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "UK via backup (paid)"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "direct"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Russia direct"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00a888"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "block"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Blocked"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#9c9c9c"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "awg up"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "UK via Amnezia (upload)"
+       },
+       {
+        "id": "custom.hideFrom",
+        "value": {
+         "legend": true,
+         "tooltip": false,
+         "viz": false
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       },
+       {
+        "id": "custom.fillOpacity",
+        "value": 0
+       },
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          6,
+          4
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "gcs up"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "UK via backup (paid) (upload)"
+       },
+       {
+        "id": "custom.hideFrom",
+        "value": {
+         "legend": true,
+         "tooltip": false,
+         "viz": false
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       },
+       {
+        "id": "custom.fillOpacity",
+        "value": 0
+       },
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          6,
+          4
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "direct up"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Russia direct (upload)"
+       },
+       {
+        "id": "custom.hideFrom",
+        "value": {
+         "legend": true,
+         "tooltip": false,
+         "viz": false
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00a888"
+        }
+       },
+       {
+        "id": "custom.fillOpacity",
+        "value": 0
+       },
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          6,
+          4
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "block up"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Blocked (upload)"
+       },
+       {
+        "id": "custom.hideFrom",
+        "value": {
+         "legend": true,
+         "tooltip": false,
+         "viz": false
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#9c9c9c"
+        }
+       },
+       {
+        "id": "custom.fillOpacity",
+        "value": 0
+       },
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          6,
+          4
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 12,
+    "w": 16,
+    "h": 9
+   },
+   "id": 11
+  },
+  {
+   "type": "timeseries",
+   "title": "Data volume",
+   "description": "Data per bar and route, both directions. Bars are at least one hour; longer ranges use longer bars.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "sum(increase(xray_outbound_bytes_total{route=\"awg\"}[$__interval]))",
+     "legendFormat": "awg",
+     "interval": "1h"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "B",
+     "expr": "sum(increase(xray_outbound_bytes_total{route=\"gcs\"}[$__interval]))",
+     "legendFormat": "gcs",
+     "interval": "1h"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "C",
+     "expr": "sum(increase(xray_outbound_bytes_total{route=\"direct\"}[$__interval]))",
+     "legendFormat": "direct",
+     "interval": "1h"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "decbytes",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 85,
+      "showPoints": "never",
+      "spanNulls": 60000,
+      "drawStyle": "bars",
+      "axisSoftMin": 0,
+      "stacking": {
+       "mode": "normal"
+      },
+      "gradientMode": "none"
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "awg"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "UK via Amnezia"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "gcs"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "UK via backup (paid)"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "direct"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Russia direct"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00a888"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "block"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Blocked"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#9c9c9c"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 12,
+    "w": 8,
+    "h": 9
+   },
+   "id": 12
+  },
+  {
+   "type": "timeseries",
+   "title": "New connections",
+   "description": "Connections opened per minute, by route. A phone in use typically opens 20\u201360 a minute.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "sum(rate(xray_connections_total{route=\"awg\"}[$__rate_interval])) * 60",
+     "legendFormat": "awg"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "B",
+     "expr": "sum(rate(xray_connections_total{route=\"gcs\"}[$__rate_interval])) * 60",
+     "legendFormat": "gcs"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "C",
+     "expr": "sum(rate(xray_connections_total{route=\"direct\"}[$__rate_interval])) * 60",
+     "legendFormat": "direct"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "D",
+     "expr": "sum(rate(xray_connections_total{route=\"block\"}[$__rate_interval])) * 60",
+     "legendFormat": "block"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 60,
+      "showPoints": "never",
+      "spanNulls": 60000,
+      "drawStyle": "line",
+      "axisSoftMin": 0,
+      "stacking": {
+       "mode": "normal"
+      },
+      "gradientMode": "none"
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "awg"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "UK via Amnezia"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "gcs"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "UK via backup (paid)"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "direct"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Russia direct"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00a888"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "block"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Blocked"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#9c9c9c"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 21,
+    "w": 12,
+    "h": 7
+   },
+   "id": 13
+  },
+  {
+   "type": "timeseries",
+   "title": "Open connections at home exit",
+   "description": "Connections currently open through the home VM. TCP carries web and app traffic; UDP carries calls.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "max(vpnexit_active_connections{kind=\"tcp\"})",
+     "legendFormat": "TCP"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "B",
+     "expr": "max(vpnexit_active_connections{kind=\"udp\"})",
+     "legendFormat": "UDP"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 60000,
+      "drawStyle": "line",
+      "axisSoftMin": 0,
+      "stacking": {
+       "mode": "none"
+      },
+      "gradientMode": "none"
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "TCP"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#1757ac"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "UDP"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#9dc8f7"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 21,
+    "w": 12,
+    "h": 7
+   },
+   "id": 14
+  },
+  {
+   "type": "row",
+   "title": "Errors and latency",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 28,
+    "w": 24,
+    "h": 1
+   },
+   "panels": [],
+   "id": 15
+  },
+  {
+   "type": "timeseries",
+   "title": "Connection success rate",
+   "description": "Share of UK connections that opened. Dashed line: 97%. Short dips are normal.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "sum(rate(vpnexit_tcp_connects_total{result=\"ok\"}[$__rate_interval])) / clamp_min(sum(rate(vpnexit_tcp_connects_total{result!=\"blocked\"}[$__rate_interval])), 1e-9) * 100",
+     "legendFormat": "Success"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "spanNulls": 60000,
+      "drawStyle": "line",
+      "axisSoftMin": 0,
+      "stacking": {
+       "mode": "none"
+      },
+      "gradientMode": "none",
+      "thresholdsStyle": {
+       "mode": "dashed"
+      }
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     },
+     "min": 0,
+     "max": 100,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "#fbb315",
+        "value": 97
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 29,
+    "w": 8,
+    "h": 8
+   },
+   "id": 16
+  },
+  {
+   "type": "bargauge",
+   "title": "Failed connections by reason",
+   "description": "Failed UK connections in the selected range. Timeouts and unknown domains are usually the site's fault. Blocked = requests for private addresses, refused by design.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "instant": true,
+     "legendFormat": "{{result}}",
+     "expr": "sort_desc(sum by (result) (increase(vpnexit_tcp_connects_total{result!=\"ok\"}[$__range])))"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "min": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#f18a59"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "timeout"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Timed out"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "dns_failed"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Domain not found"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "refused"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Refused by site"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "unreachable"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "No route"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "blocked"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Blocked (private address)"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "other_error"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Other"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "basic",
+    "showUnfilled": true,
+    "valueMode": "text",
+    "namePlacement": "top",
+    "sizing": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 29,
+    "w": 8,
+    "h": 8
+   },
+   "id": 17
+  },
+  {
+   "type": "timeseries",
+   "title": "Connect time at home exit",
+   "description": "Time for the home VM to open a connection to the requested site. p50 is typical; p90 and p99 are the slow tail.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(vpnexit_connect_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p50"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "B",
+     "expr": "histogram_quantile(0.9, sum by (le) (rate(vpnexit_connect_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p90"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "C",
+     "expr": "histogram_quantile(0.99, sum by (le) (rate(vpnexit_connect_seconds_bucket[$__rate_interval])))",
+     "legendFormat": "p99"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 60000,
+      "drawStyle": "line",
+      "axisSoftMin": 0,
+      "stacking": {
+       "mode": "none"
+      },
+      "gradientMode": "none"
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "p50"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#9dc8f7"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "p90"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "p99"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#1757ac"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 29,
+    "w": 8,
+    "h": 8
+   },
+   "id": 18
+  },
+  {
+   "type": "row",
+   "title": "Links",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 37,
+    "w": 24,
+    "h": 1
+   },
+   "panels": [],
+   "id": 19
+  },
+  {
+   "type": "state-timeline",
+   "title": "Health checks",
+   "description": "Green = passing, red = failing. Amnezia is checked from Russia every 30 s; while it fails, traffic moves to the backup automatically. The backup is checked hourly (each check is billed). Phone entries are checked from home on ports 443 (encrypted link) and 2053 (old link). Tunnel keys fail if Amnezia has not re-keyed for 3 minutes.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "max(xray_route_alive{route=\"awg\"})",
+     "legendFormat": "Amnezia route"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "B",
+     "expr": "max(xray_route_alive{route=\"gcs\"})",
+     "legendFormat": "Backup route"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "C",
+     "expr": "max(awg_last_handshake_age_seconds) < bool 180",
+     "legendFormat": "Amnezia tunnel keys"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "D",
+     "expr": "max(probe_success{job=\"entry-port\",instance=\"176.113.82.126:443\"})",
+     "legendFormat": "Phone entry :443"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "E",
+     "expr": "max(probe_success{job=\"entry-port\",instance=\"176.113.82.126:2053\"})",
+     "legendFormat": "Phone entry :2053"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "custom": {
+      "fillOpacity": 85,
+      "lineWidth": 0
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "1": {
+         "text": "\u2713 up",
+         "color": "#0aac23"
+        },
+        "0": {
+         "text": "\u2715 down",
+         "color": "#dc3c3d"
+        }
+       }
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "showValue": "never",
+    "mergeValues": true,
+    "rowHeight": 0.8,
+    "legend": {
+     "showLegend": false
+    }
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 38,
+    "w": 12,
+    "h": 7
+   },
+   "id": 20
+  },
+  {
+   "type": "timeseries",
+   "title": "Route latency",
+   "description": "Time to fetch a test page through each route, measured from Russia: Amnezia every 30 s, the backup hourly. The backup is always slower: it relays through Google Cloud Storage.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "max(xray_route_probe_ms{route=\"awg\"})",
+     "legendFormat": "awg"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "B",
+     "expr": "max(xray_route_probe_ms{route=\"gcs\"})",
+     "legendFormat": "gcs"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 60000,
+      "drawStyle": "line",
+      "axisSoftMin": 0,
+      "stacking": {
+       "mode": "none"
+      },
+      "gradientMode": "none"
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "awg"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "UK via Amnezia"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "gcs"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "UK via backup (paid)"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "direct"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Russia direct"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00a888"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "block"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Blocked"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#9c9c9c"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 38,
+    "w": 12,
+    "h": 7
+   },
+   "id": 21
+  },
+  {
+   "type": "timeseries",
+   "title": "Ping home \u2192 Russia",
+   "description": "Round-trip time from home to the Russian server, through the tunnel and over the public internet. Normal: ~50 ms.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "max(probe_icmp_duration_seconds{job=\"ping\",path=\"amnezia tunnel\",phase=\"rtt\"} and on (instance) probe_success{job=\"ping\",path=\"amnezia tunnel\"} == 1)",
+     "legendFormat": "amnezia tunnel"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "B",
+     "expr": "max(probe_icmp_duration_seconds{job=\"ping\",path=\"public internet\",phase=\"rtt\"} and on (instance) probe_success{job=\"ping\",path=\"public internet\"} == 1)",
+     "legendFormat": "public internet"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 60000,
+      "drawStyle": "line",
+      "axisSoftMin": 0,
+      "stacking": {
+       "mode": "none"
+      },
+      "gradientMode": "none"
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "amnezia tunnel"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Amnezia tunnel"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "public internet"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Public internet"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#d28e05"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 45,
+    "w": 8,
+    "h": 8
+   },
+   "id": 22
+  },
+  {
+   "type": "timeseries",
+   "title": "Ping loss",
+   "description": "Share of pings with no reply. The tunnel should stay near 0%. Public-internet loss into Russia is common and is what slows unprotected TCP.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "1 - avg(avg_over_time(probe_success{job=\"ping\",path=\"amnezia tunnel\"}[$__interval]))",
+     "legendFormat": "amnezia tunnel",
+     "interval": "1m"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "B",
+     "expr": "1 - avg(avg_over_time(probe_success{job=\"ping\",path=\"public internet\"}[$__interval]))",
+     "legendFormat": "public internet",
+     "interval": "1m"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 60000,
+      "drawStyle": "line",
+      "axisSoftMin": 0,
+      "stacking": {
+       "mode": "none"
+      },
+      "gradientMode": "none"
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     },
+     "min": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "amnezia tunnel"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Amnezia tunnel"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "public internet"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Public internet"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#d28e05"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 45,
+    "w": 8,
+    "h": 8
+   },
+   "id": 23
+  },
+  {
+   "type": "timeseries",
+   "title": "TCP retransmissions",
+   "description": "Share of TCP segments each machine had to resend. 1\u20135% is normal on a link into Russia.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "sum(rate(node_netstat_Tcp_RetransSegs{host=\"home-vm\"}[$__rate_interval])) / clamp_min(sum(rate(node_netstat_Tcp_OutSegs{host=\"home-vm\"}[$__rate_interval])), 1)",
+     "legendFormat": "home-vm"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "B",
+     "expr": "sum(rate(node_netstat_Tcp_RetransSegs{host=\"russia\"}[$__rate_interval])) / clamp_min(sum(rate(node_netstat_Tcp_OutSegs{host=\"russia\"}[$__rate_interval])), 1)",
+     "legendFormat": "russia"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 60000,
+      "drawStyle": "line",
+      "axisSoftMin": 0,
+      "stacking": {
+       "mode": "none"
+      },
+      "gradientMode": "none"
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     },
+     "min": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "home-vm"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Home VM"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#9887ef"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "russia"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Russian server"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e24d8b"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 45,
+    "w": 8,
+    "h": 8
+   },
+   "id": 24
+  },
+  {
+   "type": "row",
+   "title": "Russian server",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 53,
+    "w": 24,
+    "h": 1
+   },
+   "panels": [],
+   "id": 25
+  },
+  {
+   "type": "stat",
+   "title": "CPU",
+   "description": "CPU use on the Russian server (one core). It handles all encryption, so it rises with download speed. Sustained use near 100% limits throughput.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "1 - avg(rate(node_cpu_seconds_total{host=\"russia\",mode=\"idle\"}[$__rate_interval]))",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "mappings": [],
+     "decimals": 0,
+     "min": 0,
+     "max": 2.5,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#0aac23",
+        "value": null
+       },
+       {
+        "color": "#fbb315",
+        "value": 0.75
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 0.95
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "graphMode": "area",
+    "colorMode": "value",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": false,
+    "showPercentChange": false,
+    "text": {
+     "valueSize": 34
+    }
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 54,
+    "w": 6,
+    "h": 5
+   },
+   "id": 26
+  },
+  {
+   "type": "stat",
+   "title": "Memory available",
+   "description": "Available memory on the Russian server (366 MB total). Below ~40 MB services start failing.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "node_memory_MemAvailable_bytes{host=\"russia\"}",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "mappings": [],
+     "decimals": 0,
+     "min": 0,
+     "max": 960000000.0,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#dc3c3d",
+        "value": null
+       },
+       {
+        "color": "#fbb315",
+        "value": 40000000.0
+       },
+       {
+        "color": "#0aac23",
+        "value": 80000000.0
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "graphMode": "area",
+    "colorMode": "value",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": false,
+    "showPercentChange": false,
+    "text": {
+     "valueSize": 34
+    }
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 54,
+    "w": 6,
+    "h": 5
+   },
+   "id": 27
+  },
+  {
+   "type": "stat",
+   "title": "Disk free",
+   "description": "Free space on the Russian server's root disk (10 GB).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "node_filesystem_avail_bytes{host=\"russia\",mountpoint=\"/\"}",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "mappings": [],
+     "decimals": 1,
+     "min": 0,
+     "max": 10000000000.0,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#dc3c3d",
+        "value": null
+       },
+       {
+        "color": "#fbb315",
+        "value": 1000000000.0
+       },
+       {
+        "color": "#0aac23",
+        "value": 2000000000.0
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "graphMode": "area",
+    "colorMode": "value",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": false,
+    "showPercentChange": false,
+    "text": {
+     "valueSize": 34
+    }
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 54,
+    "w": 6,
+    "h": 5
+   },
+   "id": 28
+  },
+  {
+   "type": "stat",
+   "title": "Rejected probes",
+   "description": "Connections to the phone entry rejected for lacking a valid key in the selected range. Internet scanners; harmless.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "sum(increase(xray_rejected_total[$__interval]))",
+     "legendFormat": ""
+    }
+   ],
+   "interval": "1m",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "mappings": [],
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#9c9c9c"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "sum"
+     ]
+    },
+    "graphMode": "none",
+    "colorMode": "none",
+    "textMode": "value",
+    "justifyMode": "center",
+    "wideLayout": false,
+    "showPercentChange": false,
+    "text": {
+     "valueSize": 34
+    }
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 54,
+    "w": 6,
+    "h": 5
+   },
+   "id": 29
+  },
+  {
+   "type": "timeseries",
+   "title": "Network traffic",
+   "description": "All traffic on the Russian server's network interface: in above zero, out below zero (dashed).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "rate(node_network_receive_bytes_total{host=\"russia\",device=\"eth0\"}[$__rate_interval]) * 8",
+     "legendFormat": "In"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "B",
+     "expr": "rate(node_network_transmit_bytes_total{host=\"russia\",device=\"eth0\"}[$__rate_interval]) * -8",
+     "legendFormat": "Out"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bps",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 15,
+      "showPoints": "never",
+      "spanNulls": 60000,
+      "drawStyle": "line",
+      "axisSoftMin": 0,
+      "stacking": {
+       "mode": "none"
+      },
+      "gradientMode": "none"
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "In"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e24d8b"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Out"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e24d8b"
+        }
+       },
+       {
+        "id": "custom.fillOpacity",
+        "value": 0
+       },
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          6,
+          4
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 59,
+    "w": 24,
+    "h": 7
+   },
+   "id": 30
+  }
+ ],
+ "links": [
+  {
+   "title": "Machine details",
+   "type": "link",
+   "url": "/d/rYdddlPWk",
+   "icon": "dashboard"
+  }
+ ]
+}

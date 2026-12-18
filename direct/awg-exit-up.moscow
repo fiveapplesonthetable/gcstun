@@ -1,0 +1,8 @@
+#!/bin/sh
+# Bring up the obfuscated AmneziaWG link (userspace amneziawg-go).
+set -e
+for i in $(seq 50); do [ -e /sys/class/net/awg-exit ] && break; sleep 0.1; done
+/usr/local/bin/awg setconf awg-exit /etc/amnezia/awg-exit.conf
+ip addr replace 10.68.0.1/24 dev awg-exit
+ip link set awg-exit mtu 1280 up
+ip route replace 10.68.0.0/24 dev awg-exit congctl bbr

@@ -1,0 +1,7 @@
+[Unit]
+Description=Every 2 minutes: Amnezia VPN watch
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=2min
+[Install]
+WantedBy=timers.target

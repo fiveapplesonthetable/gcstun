@@ -1,0 +1,19 @@
+#!/usr/sbin/nft -f
+# The Russian server sits at the far end of awg-exit / wg-exit. It may only
+# use the SOCKS exit (TCP 11080, UDP relay 52000-52999) and ping. Everything
+# else on this VM (SSH, dev servers, dashboards) is closed to it.
+table inet vpn_tunnel_guard
+delete table inet vpn_tunnel_guard
+table inet vpn_tunnel_guard {
+  chain input {
+    type filter hook input priority -10; policy accept;
+    iifname { "awg-exit", "wg-exit" } jump from_tunnel
+  }
+  chain from_tunnel {
+    ct state established,related accept
+    icmp type echo-request accept
+    tcp dport 11080 accept
+    udp dport 52000-52999 accept
+    counter drop
+  }
+}

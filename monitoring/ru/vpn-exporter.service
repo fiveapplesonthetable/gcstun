@@ -1,0 +1,11 @@
+[Unit]
+Description=Prometheus exporter for the VPN entry (xray routes, AmneziaWG)
+After=awg-exit.service xray-entry.service
+Wants=awg-exit.service
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/sbin/vpn-exporter.py
+Restart=always
+RestartSec=5
+MemoryMax=40M
+[Install]
+WantedBy=multi-user.target

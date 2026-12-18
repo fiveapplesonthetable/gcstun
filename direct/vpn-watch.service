@@ -1,0 +1,7 @@
+[Unit]
+Description=Check the Amnezia VPN link to Russia and email on change
+[Service]
+Type=oneshot
+User=zim
+ExecStart=/home/zim/vpn-watch/vpn-watch.sh
+

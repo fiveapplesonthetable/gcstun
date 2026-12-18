@@ -1,70 +1,78 @@
-# Current path: direct WireGuard exit
-
-This folder is what is actually running. The GCS tunnel in the parent README is the
-previous transport. It is still in the repo. Traffic does not use it.
-
-The phone profile did not change. Shadowrocket still speaks VLESS to Moscow
-`176.113.82.126:2053`. The client UUID is not in this repo.
+# Live path: REALITY entry, AmneziaWG link, GCS backup
 
 ```
-phone  --VLESS TCP-->  Moscow xray :2053
-                          |  Russian site name
-                          |---> ru-fallback.py  127.0.0.1:11081
-                          |       try the site from Moscow
-                          |       if that hangs, open it through the UK SOCKS
-                          |
-                          |  everything else, including UDP
-                          +--WireGuard-->  direct-socks.py  10.67.0.2:11080
-                                             dials the site from the UK address
+phone (Shadowrocket)
+  |  VLESS-REALITY, TCP 443, looks like a TLS visit to ya.ru
+  v
+Moscow xray (entry.json)
+  |-- Russian site name -----> ru-fallback.py 127.0.0.1:11081
+  |                              direct from Moscow; if that hangs, via the UK
+  |-- private address -------> blocked
+  |-- everything else -------> balancer "exit"
+        |-- awg: AmneziaWG --> direct-socks-awg.py 10.68.0.2:11080 (UK)
+        |-- gcs (fallback) --> gcstun muxclient 127.0.0.1:10921 -> GCS -> muxrelay (UK)
 ```
 
-Sites see `88.98.202.76` for the UK exit and `176.113.82.126` for a Russian site that
-answered directly. A normal "what is my IP" page is not a Russian name, so it shows
-the UK address. `https://yandex.ru/internet/` shows the Moscow address.
+Sites see the home address for the UK exit and `176.113.82.126` for a Russian site
+that answered directly.
 
-## Why WireGuard and a SOCKS program
+## Entry
 
-WireGuard is only the pipe. Moscow is `10.67.0.1`, this machine is `10.67.0.2`, UDP
-port `51821` on Moscow. This machine dials Moscow, because the home router does not
-forward inbound ports. A keepalive every 25 seconds keeps the router's NAT mapping
-alive while the tunnel is idle. Real traffic is not delayed by that timer. Moscow
-learns the home address from the packets, so a new public IP is picked up on the next
-packet.
+Two inbounds share the same routing:
 
-`direct-socks.py` is what opens the website. It speaks SOCKS5 on `10.67.0.2:11080`
-and does both TCP CONNECT and UDP ASSOCIATE. DNS for those connections happens on
-the UK machine. YouTube video and WhatsApp calls are UDP. Before UDP ASSOCIATE
-existed, those packets reached this program and were refused. YouTube then waited
-about half a minute and retried the video over TCP, which is why a video eventually
-played. UDP is accepted now.
+| Tag | Port | Security |
+|---|---|---|
+| `vless-reality` | 443/tcp | REALITY, flow `xtls-rprx-vision`, dest and SNI `ya.ru` |
+| `vless-plain` | 2053/tcp | none; kept until the last device moves off it, then removed |
 
-## Russian sites
+REALITY: the client signs a hidden field in its TLS ClientHello with a key derived
+from the server's public key. Moscow checks it. A connection without that field,
+such as a censor's probe, is passed to the real `ya.ru` and gets Yandex's real
+certificate. With the field, xray completes TLS 1.3 itself and reads the VLESS
+request inside it. The client UUID, REALITY private key and short ID are not in this
+repo (`<UUID>`, `<REALITY_PRIVATE_KEY>`, `<SHORT_ID>` in `entry.json`).
 
-xray matches the site name against the geosite lists shipped with xray (`tld-ru`,
-`category-ru`, the bank, media, shop, and travel lists, plus `yandex` and `vk`).
-A match goes to `ru-fallback.py`. That program tries a direct connection from
-Moscow for 4 seconds, and waits 5 seconds for the first byte. If Moscow cannot
-open it, the same bytes are sent through the UK SOCKS and a line is written to
-`/var/log/ru-fallback.log`.
+## Link to the UK
 
-Gosuslugi does not answer from the Moscow VPS. The fallback sends it through the
-UK, so the page loads after those few seconds. The feed of names is not a perfect
-test: an address inside Russia is the wrong signal, because Google also has
-machines there. The name is what decides.
+AmneziaWG (`amneziawg-go`, userspace) replaces plain WireGuard, whose handshake TSPU
+blocks since 2026-12-07. Moscow is `10.68.0.1`, UDP 51822. The UK is `10.68.0.2`
+and dials out, so the home router needs no open port. Both ends route
+`10.68.0.0/24` with `congctl bbr`. The path into Russia drops 3-6% of packets at
+random, and cubic collapses to ~0.1 MB/s on that; BBR gives 2-9 MB/s.
+
+`direct-socks-awg.py` is SOCKS5 with TCP CONNECT and UDP ASSOCIATE. It refuses
+loopback, private, CGNAT and link-local destinations after DNS. UDP relay sockets
+bind in 52000-52999 so the firewall can name them.
+
+`vpn-tunnel-guard.nft` on the UK machine lets the tunnel reach only TCP 11080, UDP
+52000-52999 and ping. Nothing else on that machine is reachable from Moscow.
+
+## Failover
+
+xray's observatory checks `awg` every 30 s against `gstatic.com/generate_204`. If it
+fails, the balancer uses its `fallbackTag`, `gcs`, and returns to `awg` when the
+check passes again. `gcs` is not probed by xray, because every check through the
+bucket is billed. The exporter checks it once an hour instead.
+
+`vpn-watch.sh` runs every 2 minutes on the UK machine. After 3 failed pings over
+AmneziaWG it emails that traffic is on the backup. If Moscow's port 443 is also
+closed, it says the server is unreachable. It emails again on recovery.
 
 ## Files
 
 | File | Where it runs |
 |---|---|
-| `direct-socks.py` | UK, `/home/zim/gcstun/direct-socks.py`, service `gcstun-direct-socks` |
-| `ru-fallback.py` | Moscow, `/root/ru-fallback.py`, service `ru-fallback` |
-| `entry.json` | Moscow, `/root/entry.json`, service `xray-entry`. `<UUID>` stands in for the client id |
-| `wg-exit.uk.conf.example` | UK, `/etc/wireguard/wg-exit.conf` |
-| `wg-exit.moscow.conf.example` | Moscow, `/etc/wireguard/wg-exit.conf` |
-| `*.service` | the systemd units |
+| `entry.json`, `xray-entry.service` | Moscow, `/root/entry.json` |
+| `ru-fallback.py`, `ru-fallback.service` | Moscow, `/root/ru-fallback.py` |
+| `awg-exit.moscow.conf.example`, `awg-exit-up.moscow` | Moscow, `/etc/amnezia/awg-exit.conf`, `/usr/local/sbin/awg-exit-up` |
+| `awg-exit.uk.conf.example`, `awg-exit-up.uk` | UK, same paths |
+| `awg-exit.service` | both ends |
+| `direct-socks-awg.py`, `gcstun-awg-socks.service` | UK, `/home/zim/gcstun/` |
+| `vpn-tunnel-guard.nft`, `vpn-tunnel-guard.service` | UK, `/etc/nftables.d/` |
+| `vpn-watch.sh`, `vpn-watch.service`, `vpn-watch.timer` | UK, `/home/zim/vpn-watch/` |
 
-Private keys are not here. The two WireGuard public keys are.
+Private and preshared keys are not here. The AmneziaWG obfuscation values (Jc, S1,
+H1 and so on) must match on both ends.
 
-Moscow also allows `51821/udp`. The old phone tunnel on `51820` and the `nzela`
-service were stopped. The GCS relay and mux client can still be installed. They are
-not on this path.
+Moscow's firewall allows 22/tcp, 443/tcp, 2053/tcp (until removed), 51822/udp, and
+9100-9101/tcp on `awg-exit` only for metrics.

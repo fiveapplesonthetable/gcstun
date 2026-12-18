@@ -1,14 +1,14 @@
 [Unit]
 Description=xray VLESS entry for gcstun
-After=network-online.target wg-quick@wg-exit.service
+After=network-online.target awg-exit.service
 Wants=network-online.target
-
 [Service]
 ExecStart=/root/xray/xray run -c /root/entry.json
-Environment=XRAY_LOCATION_ASSET=/root/xray
-WorkingDirectory=/root/xray
 Restart=always
 RestartSec=2
-
 [Install]
 WantedBy=multi-user.target
+# drop-in xray-entry.service.d/asset.conf:
+[Service]
+Environment=XRAY_LOCATION_ASSET=/root/xray
+WorkingDirectory=/root/xray

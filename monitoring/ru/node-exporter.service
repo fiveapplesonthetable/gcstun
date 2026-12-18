@@ -1,0 +1,11 @@
+[Unit]
+Description=Prometheus node_exporter (scraped over the AmneziaWG link)
+After=awg-exit.service
+Wants=awg-exit.service
+[Service]
+ExecStart=/usr/local/bin/node_exporter --web.listen-address=10.68.0.1:9100 --collector.disable-defaults --collector.cpu --collector.meminfo --collector.loadavg --collector.netdev --collector.netstat --collector.filesystem --collector.uname --collector.time --collector.pressure --collector.sockstat
+Restart=always
+RestartSec=5
+MemoryMax=60M
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=Firewall: Russian server may only use the VPN exit on this VM
+Before=network-pre.target awg-exit.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nftables.d/vpn-tunnel-guard.nft
+ExecStop=/usr/sbin/nft delete table inet vpn_tunnel_guard
+
+[Install]
+WantedBy=multi-user.target
+

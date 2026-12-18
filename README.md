@@ -1,9 +1,11 @@
 # gcstun
 
-**The live path is [`direct/`](direct/README.md).** The phone still uses the same
-VLESS profile into Moscow. Moscow reaches the UK machine over WireGuard, and
-`direct-socks.py` opens the site. Russian names try Moscow first and fall back to
-the UK. The GCS tunnel below is the previous transport. It is not what is running.
+**The live path is [`direct/`](direct/README.md).** The phone connects to Moscow over
+VLESS-REALITY on port 443. Moscow reaches the UK machine over AmneziaWG (obfuscated
+WireGuard), and `direct-socks-awg.py` opens the site. Russian names try Moscow first.
+If AmneziaWG is down, xray sends traffic through the GCS tunnel described below, which
+is now the backup route. [`monitoring/`](monitoring/README.md) holds the dashboard and
+exporters.
 
 A VPN transport that defeats Russia's TSPU throttle by tunnelling through **Google
 Cloud Storage** — a destination the throttle *whitelists* and lets through at full

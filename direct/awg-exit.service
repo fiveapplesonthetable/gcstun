@@ -1,0 +1,13 @@
+[Unit]
+Description=AmneziaWG link RU<->VM (obfuscated WireGuard)
+After=network-online.target
+Wants=network-online.target
+[Service]
+Environment=WG_PROCESS_FOREGROUND=1
+ExecStart=/usr/local/bin/awg-go -f awg-exit
+ExecStartPost=/usr/local/sbin/awg-exit-up
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target
+

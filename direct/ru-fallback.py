@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Russian-exit SOCKS. Dial direct; on connect failure or silence, replay via the UK tunnel."""
+import ipaddress
 import os
 import select
 import socket
@@ -7,7 +8,7 @@ import threading
 import time
 
 LISTEN = ("127.0.0.1", 11081)
-UK = ("10.67.0.2", 11080)
+UK = ("10.68.0.2", 11080)  # UK exit over the AmneziaWG link
 CONNECT_TIMEOUT = 4
 FIRST_BYTE = 5
 MAX_REPLAY = 32768
@@ -51,10 +52,26 @@ def reason(exc):
     return type(exc).__name__
 
 
+_CGNAT = ipaddress.ip_network("100.64.0.0/10")
+
+
+def public_ip(ip):
+    a = ipaddress.ip_address(ip)
+    if (a.is_loopback or a.is_private or a.is_link_local or a.is_multicast
+            or a.is_unspecified or a.is_reserved):
+        return False
+    return a not in _CGNAT
+
+
 def dial_direct(host, port):
     infos = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)
     if not infos:
         raise OSError("no ipv4")
+    # Never dial this box itself, its LAN or tunnels: a name resolving to a
+    # private address would otherwise reach local-only services (postgres...).
+    infos = [i for i in infos if public_ip(i[4][0])]
+    if not infos:
+        raise OSError("refusing non-public destination")
     fam, typ, proto, _, addr = infos[0]
     sock = socket.socket(fam, typ, proto)
     sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
