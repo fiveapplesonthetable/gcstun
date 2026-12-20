@@ -1,6 +1,6 @@
 # Russia VPN monitoring: Prometheus + Grafana + exporters.
 # Everything binds to 127.0.0.1 only; Grafana is reached through
-# `tailscale serve` (tailnet-only HTTPS on :8443).
+# `tailscale serve` (tailnet-only HTTPS on :8444).
 name: vpn-dash
 services:
   prometheus:
@@ -45,7 +45,7 @@ services:
     environment:
       GF_SERVER_HTTP_ADDR: 127.0.0.1
       GF_SERVER_HTTP_PORT: "3000"
-      GF_SERVER_ROOT_URL: https://fiat-sandbox.tailcc35f8.ts.net:8443/
+      GF_SERVER_ROOT_URL: https://fiat-sandbox.tailcc35f8.ts.net:8444/
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
