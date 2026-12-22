@@ -1260,10 +1260,118 @@
    "gridPos": {
     "x": 0,
     "y": 21,
-    "w": 12,
+    "w": 8,
     "h": 7
    },
    "id": 13
+  },
+  {
+   "type": "timeseries",
+   "title": "Phone addresses connected",
+   "description": "Distinct internet addresses that opened a connection in the last 5 minutes, by phone entry. Not a device count: phones on one Wi-Fi share an address, and a phone on mobile data changes address.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "A",
+     "expr": "max(xray_client_ips{entry=\"vless-reality\"})",
+     "legendFormat": "vless-reality"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "refId": "B",
+     "expr": "max(xray_client_ips{entry=\"vless-plain\"})",
+     "legendFormat": "vless-plain"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 60000,
+      "drawStyle": "line",
+      "axisSoftMin": 0,
+      "stacking": {
+       "mode": "none"
+      },
+      "gradientMode": "none"
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "vless-reality"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Encrypted :443"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "vless-plain"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Unencrypted :2053"
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 21,
+    "w": 8,
+    "h": 7
+   },
+   "id": 14
   },
   {
    "type": "timeseries",
@@ -1358,12 +1466,12 @@
     }
    },
    "gridPos": {
-    "x": 12,
+    "x": 16,
     "y": 21,
-    "w": 12,
+    "w": 8,
     "h": 7
    },
-   "id": 14
+   "id": 15
   },
   {
    "type": "row",
@@ -1376,7 +1484,7 @@
     "h": 1
    },
    "panels": [],
-   "id": 15
+   "id": 16
   },
   {
    "type": "timeseries",
@@ -1454,7 +1562,7 @@
     "w": 8,
     "h": 8
    },
-   "id": 16
+   "id": 17
   },
   {
    "type": "bargauge",
@@ -1580,7 +1688,7 @@
     "w": 8,
     "h": 8
    },
-   "id": 17
+   "id": 18
   },
   {
    "type": "timeseries",
@@ -1704,7 +1812,7 @@
     "w": 8,
     "h": 8
    },
-   "id": 18
+   "id": 19
   },
   {
    "type": "row",
@@ -1717,7 +1825,7 @@
     "h": 1
    },
    "panels": [],
-   "id": 19
+   "id": 20
   },
   {
    "type": "state-timeline",
@@ -1815,7 +1923,7 @@
     "w": 12,
     "h": 7
    },
-   "id": 20
+   "id": 21
   },
   {
    "type": "timeseries",
@@ -1961,7 +2069,7 @@
     "w": 12,
     "h": 7
    },
-   "id": 21
+   "id": 22
   },
   {
    "type": "timeseries",
@@ -2069,7 +2177,7 @@
     "w": 8,
     "h": 8
    },
-   "id": 22
+   "id": 23
   },
   {
    "type": "timeseries",
@@ -2180,7 +2288,7 @@
     "w": 8,
     "h": 8
    },
-   "id": 23
+   "id": 24
   },
   {
    "type": "timeseries",
@@ -2289,7 +2397,7 @@
     "w": 8,
     "h": 8
    },
-   "id": 24
+   "id": 25
   },
   {
    "type": "row",
@@ -2302,7 +2410,7 @@
     "h": 1
    },
    "panels": [],
-   "id": 25
+   "id": 26
   },
   {
    "type": "stat",
@@ -2375,7 +2483,7 @@
     "w": 6,
     "h": 5
    },
-   "id": 26
+   "id": 27
   },
   {
    "type": "stat",
@@ -2448,7 +2556,7 @@
     "w": 6,
     "h": 5
    },
-   "id": 27
+   "id": 28
   },
   {
    "type": "stat",
@@ -2521,7 +2629,7 @@
     "w": 6,
     "h": 5
    },
-   "id": 28
+   "id": 29
   },
   {
    "type": "stat",
@@ -2577,7 +2685,7 @@
     "w": 6,
     "h": 5
    },
-   "id": 29
+   "id": 30
   },
   {
    "type": "timeseries",
@@ -2691,7 +2799,7 @@
     "w": 24,
     "h": 7
    },
-   "id": 30
+   "id": 31
   }
  ],
  "links": [

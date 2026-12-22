@@ -31,6 +31,10 @@ PATHS = {  # ping path -> (display name, colour)
     "amnezia tunnel": ("Amnezia tunnel", BLUE),
     "public internet": ("Public internet", YELLOW),
 }
+ENTRIES = {  # phone entry -> (display name, colour)
+    "vless-reality": ("Encrypted :443", BLUE),
+    "vless-plain": ("Unencrypted :2053", ORANGE),
+}
 HOSTS = {"home-vm": ("Home VM", VIOLET), "russia": ("Russian server", MAGENTA)}
 REASONS = {  # exit failure reason -> plain name
     "timeout": "Timed out",
@@ -214,11 +218,16 @@ y += 9
 chart("New connections",
       "Connections opened per minute, by route. A phone in use typically opens 20–60 a minute.",
       per_route('sum(rate(xray_connections_total{{route="{route}"}}[$__rate_interval])) * 60', ALL + ("block",)),
-      0, 12, 7, "short", overrides=named(ROUTES), stack=True, fill=60)
+      0, 8, 7, "short", overrides=named(ROUTES), stack=True, fill=60)
+chart("Phone addresses connected",
+      "Distinct internet addresses that opened a connection in the last 5 minutes, by phone entry. "
+      "Not a device count: phones on one Wi-Fi share an address, and a phone on mobile data changes address.",
+      [(f'max(xray_client_ips{{entry="{e}"}})', e) for e in ENTRIES],
+      8, 8, 7, "short", overrides=named(ENTRIES))
 chart("Open connections at home exit",
       "Connections currently open through the home VM. TCP carries web and app traffic; UDP carries calls.",
       [('max(vpnexit_active_connections{kind="tcp"})', "TCP"), ('max(vpnexit_active_connections{kind="udp"})', "UDP")],
-      12, 12, 7, "short",
+      16, 8, 7, "short",
       overrides=[{"matcher": {"id": "byName", "options": k},
                   "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": c}}]}
                  for k, c in (("TCP", "#1757ac"), ("UDP", "#9dc8f7"))])

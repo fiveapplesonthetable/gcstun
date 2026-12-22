@@ -3,7 +3,8 @@
 
 Exposes xray's per-route byte counters and the Amnezia health check (from
 xray's /debug/vars), an hourly check of the backup route, connection counts
-per route parsed from xray's access log, and the AmneziaWG handshake age.
+per route parsed from xray's access log, the number of client addresses seen
+in the last 5 minutes per entry, and the AmneziaWG handshake age.
 
 The backup (gcs) is checked here, hourly, rather than by xray's observatory
 every 30 s: each check writes objects to the bucket, which are billed.
@@ -22,10 +23,13 @@ BACKUP_SOCKS = "socks5h://127.0.0.1:10921"
 BACKUP_CHECK_EVERY = 3600
 PROBE_URL = "https://www.gstatic.com/generate_204"
 ACCEPTED = re.compile(r"accepted (tcp|udp):\S+ \[(?:(\S+) -> )?([A-Za-z0-9_-]+)\]")
+SOURCE = re.compile(r"from (?:tcp:|udp:)?\[?([0-9A-Fa-f.:]+?)\]?:\d+ accepted")
+IP_WINDOW = 300  # an address counts as connected for 5 min after its last connection
 
 lock = threading.Lock()
 conns = {}  # (network, entry, route) -> count
 rejected = 0
+last_seen = {}  # (entry, source ip) -> time of last connection
 backup = {}  # alive, ms, ok_at
 
 
@@ -58,6 +62,9 @@ def follow_log():
                 if m:
                     key = (m.group(1), m.group(2) or "", m.group(3))
                     conns[key] = conns.get(key, 0) + 1
+                    src = SOURCE.search(line)
+                    if src:
+                        last_seen[(key[1], src.group(1))] = time.time()
                 elif " rejected " in line:
                     rejected += 1
         proc.wait()
@@ -107,6 +114,15 @@ def render():
         out.append("# TYPE xray_connections_total counter")
         for (net, entry, route), n in sorted(conns.items()):
             out.append(f'xray_connections_total{{network="{net}",entry="{entry}",route="{route}"}} {n}')
+        cutoff = time.time() - IP_WINDOW
+        for k in [k for k, t in last_seen.items() if t < cutoff]:
+            del last_seen[k]
+        ips = {}
+        for entry, _ in last_seen:
+            ips[entry] = ips.get(entry, 0) + 1
+        out.append("# TYPE xray_client_ips gauge")
+        for entry in ("vless-reality", "vless-plain"):
+            out.append(f'xray_client_ips{{entry="{entry}"}} {ips.get(entry, 0)}')
         out.append("# TYPE xray_rejected_total counter")
         out.append(f"xray_rejected_total {rejected}")
     return ("\n".join(out) + "\n").encode()
