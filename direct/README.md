@@ -18,12 +18,8 @@ that answered directly.
 
 ## Entry
 
-Two inbounds share the same routing:
-
-| Tag | Port | Security |
-|---|---|---|
-| `vless-reality` | 443/tcp | REALITY, flow `xtls-rprx-vision`, dest and SNI `ya.ru` |
-| `vless-plain` | 2053/tcp | none; kept until the last device moves off it, then removed |
+One inbound, `vless-reality` on 443/tcp: REALITY, flow `xtls-rprx-vision`, dest and
+SNI `ya.ru`. The unencrypted VLESS inbound on 2053 was removed on 2026-12-30.
 
 REALITY: the client signs a hidden field in its TLS ClientHello with a key derived
 from the server's public key. Moscow checks it. A connection without that field,
@@ -74,5 +70,5 @@ closed, it says the server is unreachable. It emails again on recovery.
 Private and preshared keys are not here. The AmneziaWG obfuscation values (Jc, S1,
 H1 and so on) must match on both ends.
 
-Moscow's firewall allows 22/tcp, 443/tcp, 2053/tcp (until removed), 51822/udp, and
+Moscow's firewall allows 22/tcp, 443/tcp, 51822/udp, and
 9100-9101/tcp on `awg-exit` only for metrics.

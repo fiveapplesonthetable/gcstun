@@ -4,32 +4,6 @@
   },
   "inbounds": [
     {
-      "listen": "0.0.0.0",
-      "port": 2053,
-      "protocol": "vless",
-      "settings": {
-        "clients": [
-          {
-            "id": "<UUID>"
-          }
-        ],
-        "decryption": "none"
-      },
-      "streamSettings": {
-        "network": "tcp",
-        "security": "none"
-      },
-      "sniffing": {
-        "enabled": true,
-        "destOverride": [
-          "http",
-          "tls"
-        ],
-        "routeOnly": true
-      },
-      "tag": "vless-plain"
-    },
-    {
       "tag": "vless-reality",
       "listen": "0.0.0.0",
       "port": 443,

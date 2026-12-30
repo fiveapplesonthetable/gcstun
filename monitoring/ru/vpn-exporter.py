@@ -121,8 +121,7 @@ def render():
         for entry, _ in last_seen:
             ips[entry] = ips.get(entry, 0) + 1
         out.append("# TYPE xray_client_ips gauge")
-        for entry in ("vless-reality", "vless-plain"):
-            out.append(f'xray_client_ips{{entry="{entry}"}} {ips.get(entry, 0)}')
+        out.append(f'xray_client_ips{{entry="vless-reality"}} {ips.get("vless-reality", 0)}')
         out.append("# TYPE xray_rejected_total counter")
         out.append(f"xray_rejected_total {rejected}")
     return ("\n".join(out) + "\n").encode()

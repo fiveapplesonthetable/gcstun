@@ -27,6 +27,6 @@ scrape_configs:
     metrics_path: /probe
     params: {module: [tcp]}
     static_configs:
-      - targets: ["176.113.82.126:2053", "176.113.82.126:443"]
+      - targets: ["176.113.82.126:443"]
         labels: {path: "phone entry"}
     relabel_configs: *bb

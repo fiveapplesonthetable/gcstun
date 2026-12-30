@@ -1268,7 +1268,7 @@
   {
    "type": "timeseries",
    "title": "Phone addresses connected",
-   "description": "Distinct internet addresses that opened a connection in the last 5 minutes, by phone entry. Not a device count: phones on one Wi-Fi share an address, and a phone on mobile data changes address.",
+   "description": "Distinct internet addresses that opened a connection in the last 5 minutes. Not a device count: phones on one Wi-Fi share an address, and a phone on mobile data changes address.",
    "datasource": {
     "type": "prometheus",
     "uid": "prom"
@@ -1282,15 +1282,6 @@
      "refId": "A",
      "expr": "max(xray_client_ips{entry=\"vless-reality\"})",
      "legendFormat": "vless-reality"
-    },
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "prom"
-     },
-     "refId": "B",
-     "expr": "max(xray_client_ips{entry=\"vless-plain\"})",
-     "legendFormat": "vless-plain"
     }
    ],
    "fieldConfig": {
@@ -1329,25 +1320,6 @@
         "value": {
          "mode": "fixed",
          "fixedColor": "#338ced"
-        }
-       }
-      ]
-     },
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "vless-plain"
-      },
-      "properties": [
-       {
-        "id": "displayName",
-        "value": "Unencrypted :2053"
-       },
-       {
-        "id": "color",
-        "value": {
-         "mode": "fixed",
-         "fixedColor": "#e76624"
         }
        }
       ]
@@ -1830,7 +1802,7 @@
   {
    "type": "state-timeline",
    "title": "Health checks",
-   "description": "Green = passing, red = failing. Amnezia is checked from Russia every 30 s; while it fails, traffic moves to the backup automatically. The backup is checked hourly (each check is billed). Phone entries are checked from home on ports 443 (encrypted link) and 2053 (old link). Tunnel keys fail if Amnezia has not re-keyed for 3 minutes.",
+   "description": "Green = passing, red = failing. Amnezia is checked from Russia every 30 s; while it fails, traffic moves to the backup automatically. The backup is checked hourly (each check is billed). The phone entry (port 443) is checked from home. Tunnel keys fail if Amnezia has not re-keyed for 3 minutes.",
    "datasource": {
     "type": "prometheus",
     "uid": "prom"
@@ -1870,16 +1842,7 @@
      },
      "refId": "D",
      "expr": "max(probe_success{job=\"entry-port\",instance=\"176.113.82.126:443\"})",
-     "legendFormat": "Phone entry :443"
-    },
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "prom"
-     },
-     "refId": "E",
-     "expr": "max(probe_success{job=\"entry-port\",instance=\"176.113.82.126:2053\"})",
-     "legendFormat": "Phone entry :2053"
+     "legendFormat": "Phone entry"
     }
    ],
    "fieldConfig": {

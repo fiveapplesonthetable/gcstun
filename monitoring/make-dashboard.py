@@ -33,7 +33,6 @@ PATHS = {  # ping path -> (display name, colour)
 }
 ENTRIES = {  # phone entry -> (display name, colour)
     "vless-reality": ("Encrypted :443", BLUE),
-    "vless-plain": ("Unencrypted :2053", ORANGE),
 }
 HOSTS = {"home-vm": ("Home VM", VIOLET), "russia": ("Russian server", MAGENTA)}
 REASONS = {  # exit failure reason -> plain name
@@ -220,7 +219,7 @@ chart("New connections",
       per_route('sum(rate(xray_connections_total{{route="{route}"}}[$__rate_interval])) * 60', ALL + ("block",)),
       0, 8, 7, "short", overrides=named(ROUTES), stack=True, fill=60)
 chart("Phone addresses connected",
-      "Distinct internet addresses that opened a connection in the last 5 minutes, by phone entry. "
+      "Distinct internet addresses that opened a connection in the last 5 minutes. "
       "Not a device count: phones on one Wi-Fi share an address, and a phone on mobile data changes address.",
       [(f'max(xray_client_ips{{entry="{e}"}})', e) for e in ENTRIES],
       8, 8, 7, "short", overrides=named(ENTRIES))
@@ -271,14 +270,13 @@ row("Links")
 place({
     "type": "state-timeline", "title": "Health checks",
     "description": "Green = passing, red = failing. Amnezia is checked from Russia every 30 s; while it fails, traffic "
-                   "moves to the backup automatically. The backup is checked hourly (each check is billed). Phone entries are checked from home on ports 443 "
-                   "(encrypted link) and 2053 (old link). Tunnel keys fail if Amnezia has not re-keyed for 3 minutes.",
+                   "moves to the backup automatically. The backup is checked hourly (each check is billed). The phone entry (port 443) is checked "
+                   "from home. Tunnel keys fail if Amnezia has not re-keyed for 3 minutes.",
     "datasource": DS,
     "targets": targets(('max(xray_route_alive{route="awg"})', "Amnezia route"),
                        ('max(xray_route_alive{route="gcs"})', "Backup route"),
                        ('max(awg_last_handshake_age_seconds) < bool 180', "Amnezia tunnel keys"),
-                       ('max(probe_success{job="entry-port",instance="176.113.82.126:443"})', "Phone entry :443"),
-                       ('max(probe_success{job="entry-port",instance="176.113.82.126:2053"})', "Phone entry :2053")),
+                       ('max(probe_success{job="entry-port",instance="176.113.82.126:443"})', "Phone entry")),
     "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "custom": {"fillOpacity": 85, "lineWidth": 0},
                                  "mappings": UPDOWN}, "overrides": []},
     "options": {"showValue": "never", "mergeValues": True, "rowHeight": 0.8, "legend": {"showLegend": False}},
